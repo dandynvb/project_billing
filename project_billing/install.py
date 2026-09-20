@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
@@ -76,17 +74,8 @@ def setup():
     ]
     create_custom_fields({"Sales Order": so, "Sales Invoice": si}, update=True)
     frappe.db.add_index("Sales Invoice", ["custom_pb_sales_order", "custom_pb_term_code", "docstatus"], "pb_order_term_status")
-    from project_billing.print_format_setup import setup as setup_si_jsi
-    setup_si_jsi()
-    name = "Project Installment Invoice"
-    html = (Path(__file__).parent / "templates" / "installment_invoice.html").read_text()
-    values = dict(doc_type="Sales Invoice", module="Project Billing", standard="No", custom_format=1, print_format_type="Jinja", html=html)
-    if frappe.db.exists("Print Format", name):
-        doc = frappe.get_doc("Print Format", name)
-        doc.update(values)
-        doc.save(ignore_permissions=True)
-    else:
-        frappe.get_doc(dict(doctype="Print Format", name=name, **values)).insert(ignore_permissions=True)
+    # Print formats belong to each site's companies. Preserve existing formats
+    # (including those installed by 0.1.0); never create, update, or delete them.
 
 
 def prevent_unsafe_uninstall():

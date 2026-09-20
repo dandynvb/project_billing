@@ -12,7 +12,7 @@ Lihat [Panduan Pengguna](docs/PANDUAN_PENGGUNA.md) untuk alur harian administras
 2. Pada draft SO, aktifkan **Use Project Installments**, lalu pilih **Project Billing Template**. Contoh DP 50% dan pelunasan 50%, atau 50/30/20. Total porsi wajib 100%.
 3. Tabel termin tidak membutuhkan tanggal jatuh tempo. `Credit Days` dihitung dari tanggal invoice yang dibuat kemudian. Admin menentukan kapan membuat invoice; tidak ada milestone approval.
 4. Setelah SO submit, pilih **Project Billing → Create Installment Invoice**, termin, dan tanggal. App membuat **draft Sales Invoice ERPNext**. Klik ulang membuka invoice aktif yang sama.
-5. Cetak dengan **Project Installment Invoice**. Draft diberi judul PROFORMA INVOICE. Ini draft SI yang sama, bukan doctype proforma terpisah. Pengaturan ERPNext untuk mengizinkan print draft tetap berlaku.
+5. Cetak melalui tombol **Print** bawaan ERPNext, lalu pilih Print Format dan Letter Head sesuai company. Untuk proforma, gunakan draft SI dengan format yang mendukung judul proforma; tidak ada doctype proforma terpisah. Pengaturan ERPNext untuk mengizinkan print draft tetap berlaku.
 6. Submit Sales Invoice untuk membukukan tagihan. Catat pembayaran melalui Payment Entry ERPNext. App tidak otomatis submit, membayar, atau mengirim email.
 7. Buat Delivery Note **dari SO**, untuk barang asli. Jika pengaturan enforcement aktif, jumlah pembayaran teralokasi ke SO/invoicenya harus mencapai total termin bertanda **Payment Required Before Delivery** sebelum DN dapat disubmit. Penanda ini memeriksa nilai pembayaran kumulatif, bukan approval milestone atau urutan nomor invoice.
 8. Buat invoice termin berikutnya saat perlu menagih. Invoice pelunasan yang belum dibayar tetap menambah piutang.
@@ -36,9 +36,11 @@ Field ringkasan tersedia bagi pengguna yang memiliki akses baca SO tersebut; ini
 
 Pembayaran diperbarui lewat event invoice/payment dan antrean setelah commit. Rekonsiliasi ERPNext yang mengubah data langsung melalui SQL juga diperbaiki oleh scheduler per jam. Gunakan **Refresh Payments** untuk memeriksa saat itu juga; worker/scheduler harus aktif. Uang customer yang belum dialokasikan tidak dihitung sebagai pembayaran proyek. Journal Entry/write-off bukan penerimaan kas dalam ringkasan ini.
 
-## Print Format SI JSI
+## Print Format per company
 
-[SI JSI](docs/PRINT_FORMAT_SI_JSI.md) mengikuti style PO JSI dan memakai Print Format Builder dengan Custom Format tidak dicentang. DP/progress satu baris; pelunasan seluruh barang SO, pembayaran diterima, serta saldo invoice berwarna merah. Pilih jenis termin pada template/SO; Auto menjaga kompatibilitas dokumen lama. Shortcut Print Installment Invoice membuka SI JSI.
+Mulai **0.1.1**, app tidak menyertakan atau memasang print format dan tidak menambahkan shortcut Print Installment Invoice. Gunakan tombol **Print** bawaan ERPNext untuk memilih format dan letter head sesuai company; app tidak otomatis memilih format per company.
+
+Upgrade mempertahankan **SI JSI** dan **Project Installment Invoice** yang sudah tersimpan di site, termasuk hasil editnya. Install/migrate tidak membuat, memperbarui, atau menghapus Print Format. Format lama yang tidak diperlukan boleh dihapus manual; migrate berikutnya tidak membuatnya lagi. Helper Jinja `sales_invoice_context` tetap tersedia supaya format lama dan duplikatnya tetap dapat digunakan. Lihat [catatan format lama](docs/PRINT_FORMAT_SI_JSI.md).
 
 ## Model invoice dan pembukuan
 
@@ -80,7 +82,7 @@ Untuk Bench dalam container, masukkan app ke image/deployment yang persisten dan
 
 4. Buka **Project Billing Settings** sebagai System Manager. Pilih item jasa penagihan: non-stock, sales item aktif, tanpa deferred revenue/item tax template. App tidak membuat atau mengganti company, customer, item, akun, ataupun tarif pajak otomatis.
 5. Buat template DP 50% (required before delivery), pelunasan 50%; isi credit days masing-masing tanpa tanggal. Aktifkan Project Billing.
-6. Ikuti [skenario penerimaan](ACCEPTANCE.md) pada server testing sebelum produksi. Instalasi ulang/migrate mengupdate field dan print format milik app. Duplikat print format jika hendak membuat format cetak sendiri.
+6. Ikuti [skenario penerimaan](ACCEPTANCE.md) pada server testing sebelum produksi. Instalasi ulang/migrate mengupdate metadata dan field milik app, tanpa mengelola print format. Siapkan format cetak sesuai company melalui ERPNext.
 
 Uninstall diblokir selama ada draft/submitted invoice termin. Membatalkan semua invoice bukan rekomendasi migrasi data; rencanakan retensi dan pemindahan data sebelum melepas app.
 

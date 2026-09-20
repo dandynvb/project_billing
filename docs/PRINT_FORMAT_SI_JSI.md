@@ -1,12 +1,12 @@
 # SI JSI — Print Format Sales Invoice
 
-Dibuat dengan acuan PO JSI pada server testing, 11 September 2026.
+Dokumentasi format lama dari versi 0.1.0. Mulai 0.1.1, format ini tidak lagi disertakan dalam source atau dipasang oleh app. Format yang sudah tersimpan di site tetap dipertahankan, termasuk hasil edit pengguna.
 
 ## Cara menggunakan
 
 1. Buka Sales Invoice, pilih ikon Print, lalu pilih **SI JSI** pada Print Format.
 2. Pilih Letter Head sesuai perusahaan, misalnya **JSI** untuk Jakarta Sistem Integrators. Kop mengikuti pilihan Letter Head/dokumen, tidak dipaksakan oleh format.
-3. Untuk invoice termin, **View → Print Installment Invoice** kini membuka SI JSI. Format lama **Project Installment Invoice** tetap tersedia di pemilihan format.
+3. Shortcut **View → Print Installment Invoice** sudah dihapus. Format lama **Project Installment Invoice** juga tetap tersedia jika belum dihapus dari site.
 4. Periksa tagihan berwarna merah, lalu cetak/unduh PDF.
 
 Print Format **SI JSI** menggunakan **Print Format Builder**, dengan **Custom Format tidak dicentang** (`custom_format=0`). HTML dan Jinja berada di blok Custom HTML pada `format_data`, seperti PO JSI. Kolom `html` utama kosong.
@@ -22,9 +22,9 @@ SI JSI memiliki 6 blok HTML terpisah di Print Format Builder, selain Heading:
 5. Catatan Pembayaran.
 6. Tanda Tangan.
 
-Klik **Edit HTML** pada blok yang ingin diubah. Setiap blok menyiapkan variabel Jinja sendiri sehingga tidak bergantung pada kode di blok sebelumnya. Label/nama bagian juga ditulis pada komentar awal HTML. File source dipisah menjadi `si_jsi_invoice_info.html`, `si_jsi_addresses.html`, `si_jsi_order_reference.html`, `si_jsi_items.html`, `si_jsi_notes.html`, dan `si_jsi_signature.html`. CSS tetap di `si_jsi.css`.
+Klik **Edit HTML** pada blok yang ingin diubah. Setiap blok menyiapkan variabel Jinja sendiri sehingga tidak bergantung pada kode di blok sebelumnya. Label/nama bagian juga ditulis pada komentar awal HTML. HTML setiap blok dan CSS tersimpan pada dokumen Print Format di site. Versi 0.1.1 tidak lagi mendistribusikan file template tersebut.
 
-Alamat Bill To/Ship To menggunakan komponen Address yang digabung dengan koma, seperti PO JSI. Phone/Email tetap di baris terpisah. Jika link Address tidak tersedia, teks alamat dokumen dipakai sebagai fallback. Tabel item dan ringkasan kini berada dalam satu blok `si_jsi_items.html`; area ringkasan diberi komentar RINGKASAN untuk memudahkan edit.
+Alamat Bill To/Ship To menggunakan komponen Address yang digabung dengan koma, seperti PO JSI. Phone/Email tetap di baris terpisah. Jika link Address tidak tersedia, teks alamat dokumen dipakai sebagai fallback. Tabel item dan ringkasan kini berada dalam satu blok tabel item; area ringkasan diberi komentar RINGKASAN untuk memudahkan edit.
 
 ## Jenis termin
 
@@ -55,9 +55,9 @@ Style dasar disalin dari Print Style **Redesign 2** yang digunakan PO JSI: font,
 
 Area tanda tangan menampilkan company dan nama pembuat dokumen secara dinamis. Source yang didistribusikan tidak memuat mapping email staf atau file gambar tanda tangan. Untuk memakai gambar tanda tangan, siapkan data privat pada site dan atur pada duplikat print format. Letter Head juga perlu disiapkan pada server tujuan.
 
-Source format berada pada `project_billing/templates/si_jsi*`, installer `project_billing/print_format_setup.py`, dan helper baca pembayaran `project_billing/printing.py`. Helper memeriksa izin Print invoice dan Read SO. Tidak ada API publik baru untuk mengambil ringkasan cetak.
+Helper baca pembayaran `project_billing/printing.py` dan registrasi Jinja `sales_invoice_context` tetap dipertahankan. Helper memeriksa izin Print invoice dan Read SO. Format lama menyimpan HTML/CSS di database sehingga tidak bergantung pada file template yang sudah dihapus dari source.
 
-Format dipasang/diperbarui oleh setup app saat install/migrate. **Duplikat SI JSI dengan nama lain** jika ingin mengedit lewat Builder tanpa ditimpa pembaruan app. Nama SI JSI yang sudah dimiliki modul lain menyebabkan instalasi berhenti, bukan ditimpa diam-diam.
+Install/migrate 0.1.1 tidak membuat, memperbarui, atau menghapus format ini. Nama SI JSI yang dimiliki modul lain juga tidak lagi menjadi konflik instalasi. Jika tidak diperlukan, format dapat dihapus manual dan tidak akan dibuat ulang saat migrate.
 
 PO JSI, Print Style global, transaksi existing, dan core ERPNext tidak diubah oleh pemasangan format ini.
 

@@ -2,7 +2,7 @@
 
 **Penagihan termin proyek di ERPNext**
 
-Versi panduan: 11 September 2026 · Untuk user Sales dan Administrasi/Finance
+Versi panduan: 20 September 2026 (app 0.1.1) · Untuk user Sales dan Administrasi/Finance
 
 ## 1. Kegunaan fitur
 
@@ -94,14 +94,14 @@ Qty 1 pada baris PB-TERMIN merupakan satu baris tagihan, bukan jumlah barang yan
 
 ## 5. Mencetak proforma atau invoice resmi
 
-Pada Sales Invoice termin, pilih **View → Print Installment Invoice**. Tombol ini membuka format cetak **Project Installment Invoice**, yang menampilkan referensi barang kontrak dan nilai tagihan termin.
+Pada Sales Invoice termin, klik **Print** bawaan ERPNext. Pilih **Print Format** dan **Letter Head** sesuai company pada invoice. Gunakan format yang menampilkan nilai invoice termin dengan benar; rincian kontrak harus dibedakan dari nilai tagihan termin.
 
-- **Draft:** format cetak menampilkan judul **PROFORMA INVOICE**. Pencetakan draft harus diizinkan pada pengaturan ERPNext.
+- **Draft:** untuk proforma, pilih format yang mendukung judul **PROFORMA INVOICE**. Pencetakan draft harus diizinkan pada pengaturan ERPNext.
 - **Submitted:** gunakan sebagai invoice yang sudah disubmit dan dibukukan.
 
 Proforma menggunakan draft Sales Invoice yang sama; tidak ada dokumen proforma terpisah. Setelah disetujui, submit draft tersebut sesuai prosedur perusahaan.
 
-Pencetakan tidak otomatis mengirim dokumen kepada customer. Simpan sebagai PDF melalui fasilitas cetak yang tersedia, lalu kirim sesuai prosedur administrasi. Jika memilih format melalui ikon printer bawaan, pilih **Project Installment Invoice** untuk mendapatkan rincian cetak termin.
+Pencetakan tidak otomatis mengirim dokumen kepada customer. Simpan sebagai PDF melalui fasilitas cetak yang tersedia, lalu kirim sesuai prosedur administrasi. Format lama SI JSI dan Project Installment Invoice tetap dapat dipilih jika masih tersedia di site. Mulai 0.1.1, app tidak membuat format cetak secara otomatis.
 
 ## 6. Mencatat pembayaran DP
 
@@ -178,7 +178,7 @@ Jika status **Settled with Adjustments** muncul, saldo telah terselesaikan denga
 | Sales Order → Project Billing | Installment Invoices | Membuka daftar invoice termin SO tersebut |
 | Sales Order → Project Billing | Create Installment Invoice | Membuat atau membuka invoice aktif untuk termin yang dipilih |
 | Sales Invoice → View | Project Sales Order | Membuka SO asal invoice termin |
-| Sales Invoice → View | Print Installment Invoice | Membuka format cetak termin |
+| Sales Invoice | Print (ikon printer bawaan) | Memilih format cetak dan letter head sesuai company |
 
 ## 11. Kesalahan dan pembatalan
 

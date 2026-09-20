@@ -57,5 +57,5 @@ scheduler_events = {"hourly": ["project_billing.summary.refresh_all"]}
 
 before_tests = "project_billing.tests.setup.before_tests"
 
-# Builder HTML blocks may obtain a permission-checked, read-only print context.
+# Preserve the permission-checked helper used by existing site print formats.
 jinja = {"methods": ["project_billing.printing.sales_invoice_context"]}
