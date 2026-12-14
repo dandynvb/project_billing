@@ -2,7 +2,7 @@
 
 **Penagihan termin proyek di ERPNext**
 
-Versi panduan: 20 September 2026 (app 0.1.1) · Untuk user Sales dan Administrasi/Finance
+Versi panduan: 14 Desember 2026 (app 0.1.2) · Untuk user Sales dan Administrasi/Finance
 
 ## 1. Kegunaan fitur
 
@@ -64,14 +64,14 @@ Periksa kontrak sebelum submit. Perubahan nilai atau tambahan proyek pada alur i
 1. Buka SO yang sudah **Submitted**.
 2. Pilih **Project Billing → Create Installment Invoice**.
 3. Pada **Installment**, pilih **DP (50%)**.
-4. Isi **Invoice Date** sesuai tanggal penerbitan tagihan.
+4. Isi **Invoice Date** sesuai tanggal penerbitan tagihan dan periksa **Sales Invoice Series**. Jika hanya satu series terdaftar yang memuat singkatan **Company** tanpa kode `RET`, dialog memilihnya otomatis. Kamu tetap bisa menggantinya. Jika kolom kosong, pilih series yang sesuai dengan company sebelum melanjutkan.
 5. Klik **Create Draft**. Sistem membuka draft Sales Invoice.
 6. Periksa customer, company, tanggal, **Payment Due Date**, informasi **Penagihan Termin**, pajak, dan **Grand Total**.
 7. Jika siap menjadi tagihan resmi, klik **Submit** sesuai kewenangan user.
 
 Tanggal jatuh tempo mengikuti pengaturan termin. Contoh: invoice pelunasan bertanggal 11 September 2026 dengan 14 hari akan jatuh tempo 25 September 2026.
 
-**Create Draft belum membukukan tagihan dan belum mencatat pembayaran.** Jika termin yang sama sudah memiliki invoice aktif, tombol pembuatan membuka invoice tersebut, bukan membuat duplikat. Tombol ini digunakan untuk seluruh invoice termin pada SO, termasuk pelunasan.
+**Create Draft belum membukukan tagihan dan belum mencatat pembayaran.** Jika termin yang sama sudah memiliki invoice aktif, tombol pembuatan membuka invoice tersebut, bukan membuat duplikat; nomor invoice yang sudah ada tidak berubah meskipun series lain dipilih. Tombol ini digunakan untuk seluruh invoice termin pada SO, termasuk pelunasan.
 
 ### Memahami tampilan invoice
 
@@ -135,7 +135,7 @@ Saat proyek sudah waktunya ditagih lagi menurut kesepakatan customer:
 
 1. Buka SO yang sama.
 2. Pilih **Project Billing → Create Installment Invoice**.
-3. Pilih termin **Pelunasan**, isi tanggal invoice, lalu **Create Draft**.
+3. Pilih termin **Pelunasan**, isi tanggal invoice, pilih **Sales Invoice Series** sesuai company, lalu **Create Draft**.
 4. Periksa nominal dan jatuh tempo, lalu cetak proforma atau submit invoice sesuai kebutuhan.
 5. Kirim tagihan melalui prosedur administrasi perusahaan.
 6. Setelah uang diterima, buat dan submit **Payment Entry** yang dialokasikan ke invoice pelunasan.

@@ -11,7 +11,7 @@ Lihat [Panduan Pengguna](docs/PANDUAN_PENGGUNA.md) untuk alur harian administras
 1. Quotation dan Sales Order memakai barang, qty, dan harga kontrak asli.
 2. Pada draft SO, aktifkan **Use Project Installments**, lalu pilih **Project Billing Template**. Contoh DP 50% dan pelunasan 50%, atau 50/30/20. Total porsi wajib 100%.
 3. Tabel termin tidak membutuhkan tanggal jatuh tempo. `Credit Days` dihitung dari tanggal invoice yang dibuat kemudian. Admin menentukan kapan membuat invoice; tidak ada milestone approval.
-4. Setelah SO submit, pilih **Project Billing → Create Installment Invoice**, termin, dan tanggal. App membuat **draft Sales Invoice ERPNext**. Klik ulang membuka invoice aktif yang sama.
+4. Setelah SO submit, pilih **Project Billing → Create Installment Invoice**, termin, tanggal, dan **Sales Invoice Series**. Daftar series mengikuti konfigurasi native Sales Invoice; pilih series yang sesuai company SO. Jika tepat satu series memuat token singkatan company (pemisah `-`, `/`, `.`, atau `_`) tanpa token `RET`, series itu disarankan otomatis, termasuk ketika “User must always select” aktif. Jika tidak ada atau lebih dari satu kandidat, pilihan dikosongkan dan wajib dipilih manual. Seluruh opsi terdaftar tetap bisa dipilih manual. Ini saran pilihan, bukan pembatasan series per company. App membuat **draft Sales Invoice ERPNext**. Klik ulang membuka invoice aktif yang sama tanpa mengganti nomor meskipun pilihan series berbeda. Pemanggil API lama tanpa `naming_series` tetap menggunakan default penomoran native.
 5. Cetak melalui tombol **Print** bawaan ERPNext, lalu pilih Print Format dan Letter Head sesuai company. Untuk proforma, gunakan draft SI dengan format yang mendukung judul proforma; tidak ada doctype proforma terpisah. Pengaturan ERPNext untuk mengizinkan print draft tetap berlaku.
 6. Submit Sales Invoice untuk membukukan tagihan. Catat pembayaran melalui Payment Entry ERPNext. App tidak otomatis submit, membayar, atau mengirim email.
 7. Buat Delivery Note **dari SO**, untuk barang asli. Jika pengaturan enforcement aktif, jumlah pembayaran teralokasi ke SO/invoicenya harus mencapai total termin bertanda **Payment Required Before Delivery** sebelum DN dapat disubmit. Penanda ini memeriksa nilai pembayaran kumulatif, bukan approval milestone atau urutan nomor invoice.
@@ -52,6 +52,7 @@ App menyesuaikan `SalesInvoice.validate_with_previous_doc` melalui `override_doc
 
 ## Batas versi 0.1
 
+- Item kontrak boleh memiliki amount 0 dengan qty positif. Item tersebut tetap memiliki baris invoice termin Rp0 dan rincian kontrak lengkap. Total kontrak harus positif; amount negatif, qty nol/negatif, dan porsi item berbayar yang membulat ke nol tetap ditolak.
 - Ditargetkan ke Frappe/ERPNext **v15**; rujukan source yang diperiksa: Frappe 15.114.0 dan ERPNext 15.115.0. Versi mayor lain ditolak. Patch lain tetap perlu regression test.
 - Mata uang SO harus mata uang company dengan conversion rate 1. Invoice account currency juga harus sama. Belum mendukung kontrak multi-currency.
 - Porsi item dibulatkan secara kumulatif supaya seluruh termin menjumlah ke nilai kontrak. Pajak dihitung oleh ERPNext. Jika hasil pajak native tidak persis sama dengan target porsi termasuk pajak, invoice ditolak dengan pesan jelas. Penanganan selisih rounding khusus belum diimplementasikan; jangan mengubah pajak untuk melewati validasi.

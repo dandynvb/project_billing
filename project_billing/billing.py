@@ -1,4 +1,6 @@
 """Create native Sales Invoices; never submit, pay, or bypass permissions for the caller."""
+import re
+
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
@@ -68,8 +70,8 @@ def check_supported(order):
     if order.get("is_internal_customer"):
         frappe.throw("Inter-company billing is not supported by Project Billing 0.1")
     for row in order.items:
-        if decimal(row.amount) <= 0 or decimal(row.qty) <= 0:
-            frappe.throw("Each contract item must have a positive quantity and amount")
+        if decimal(row.amount) < 0 or decimal(row.qty) <= 0:
+            frappe.throw("Each contract item must have a positive quantity and a non-negative amount")
         if row.get("item_tax_template") or any(decimal(v) for v in frappe.parse_json(row.get("item_tax_rate") or "{}").values()):
             frappe.throw("Use order-level taxes: item-specific tax overrides are not supported yet")
         if row.get("delivered_by_supplier"):
@@ -134,7 +136,9 @@ def build_invoice(order, code, posting_date):
     ))
     for source in order.items:
         rate = share(source.amount)
-        if rate <= 0:
+        # Free contract items retain their SO reference and zero-valued invoice row.
+        # A positive item rounded down to zero is still an unsupported allocation.
+        if rate <= 0 and decimal(source.amount) != 0:
             frappe.throw("An installment rounds to zero for an item. Increase its portion or revise the contract before submitting it.")
         row = invoice.append("items", dict(
             item_code=item.name, item_name=item.item_name,
@@ -162,8 +166,33 @@ def build_invoice(order, code, posting_date):
     return invoice
 
 
+def invoice_series_options(order):
+    """Suggest one non-return company token match, independently of native defaults."""
+    field = frappe.get_meta("Sales Invoice").get_field("naming_series")
+    options = list(dict.fromkeys(s.strip() for s in (field.options or "").splitlines() if s.strip()))
+    abbr = (frappe.get_cached_value("Company", order.company, "abbr") or "").strip().upper()
+    matches = []
+    for series in options:
+        tokens = re.split(r"[-/._]+", series.upper())
+        if abbr and abbr in tokens and "RET" not in tokens:
+            matches.append(series)
+    # This dialog intentionally suggests a series even with native manual selection.
+    # Never guess among multiple matches or fall back to another company's series.
+    default = matches[0] if len(matches) == 1 else ""
+    return dict(options=options, default=default, company=order.company)
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_invoice_series(sales_order):
+    order = frappe.get_doc("Sales Order", sales_order)
+    order.check_permission("read")
+    frappe.has_permission("Sales Invoice", "create", throw=True)
+    check_order(order)
+    return invoice_series_options(order)
+
+
 @frappe.whitelist(methods=["POST"])
-def create_invoice(sales_order, term_code, posting_date=None):
+def create_invoice(sales_order, term_code, posting_date=None, naming_series=None):
     frappe.get_doc("Sales Order", sales_order).check_permission("read")
     frappe.has_permission("Sales Invoice", "create", throw=True)
     order = lock_order(sales_order)
@@ -172,7 +201,12 @@ def create_invoice(sales_order, term_code, posting_date=None):
     if existing:
         frappe.get_doc("Sales Invoice", existing, for_update=True).check_permission("read")
         return existing
+    if naming_series is not None:
+        if not isinstance(naming_series, str) or naming_series not in invoice_series_options(order)["options"]:
+            frappe.throw("Choose a registered Sales Invoice series. Reopen the installment dialog to refresh the choices.")
     invoice = build_invoice(order, term_code, posting_date or nowdate())
+    if naming_series is not None:
+        invoice.naming_series = naming_series
     invoice.insert()  # Native permission, mandatory, and accounting validations.
     return invoice.name
 

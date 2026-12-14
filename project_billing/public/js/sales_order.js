@@ -13,23 +13,38 @@ frappe.ui.form.on("Sales Order", {
         }, __("Project Billing"));
         if (frm.doc.docstatus !== 1 || ["Closed", "On Hold", "Cancelled"].includes(frm.doc.status)) return;
         if (!frappe.model.can_create("Sales Invoice")) return;
-        frm.add_custom_button(__("Create Installment Invoice"), () => {
+        frm.add_custom_button(__("Create Installment Invoice"), async () => {
+            const series_result = await frappe.call({
+                method: "project_billing.billing.get_invoice_series",
+                args: {sales_order: frm.doc.name}, freeze: true
+            });
+            const series = series_result.message;
+            if (!series || !series.options || !series.options.length) {
+                frappe.msgprint(__("Configure Sales Invoice naming series before creating an installment invoice."));
+                return;
+            }
             const terms = frm.doc.custom_pb_terms || [];
             const dialog = new frappe.ui.Dialog({
                 title: __("Create Installment Invoice"),
                 fields: [
+                    {fieldname: "company", label: __("Company"), fieldtype: "Data",
+                        read_only: 1, default: series.company},
                     {fieldname: "term_code", label: __("Installment"), fieldtype: "Select", reqd: 1,
                         options: terms.map(t => ({value: t.term_code,
                             label: `${t.label} (${t.invoice_portion}%)`}))},
                     {fieldname: "posting_date", label: __("Invoice Date"), fieldtype: "Date",
-                        reqd: 1, default: frappe.datetime.get_today()}
+                        reqd: 1, default: frappe.datetime.get_today()},
+                    {fieldname: "naming_series", label: __("Sales Invoice Series"), fieldtype: "Select",
+                        reqd: 1, options: ["", ...series.options], default: series.default || "",
+                        description: __("Choose the series for this company. If this installment already has an invoice, its existing number is kept.")}
                 ],
                 primary_action_label: __("Create Draft"),
                 async primary_action(values) {
                     dialog.disable_primary_action();
                     try {
                         const result = await frappe.call({method: "project_billing.billing.create_invoice",
-                            args: {sales_order: frm.doc.name, ...values}, freeze: true});
+                            args: {sales_order: frm.doc.name, term_code: values.term_code,
+                                posting_date: values.posting_date, naming_series: values.naming_series}, freeze: true});
                         dialog.hide();
                         frappe.set_route("Form", "Sales Invoice", result.message);
                     } finally { dialog.enable_primary_action(); }

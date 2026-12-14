@@ -10,7 +10,7 @@ from erpnext.selling.doctype.sales_order.test_sales_order import make_sales_orde
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
-from project_billing.billing import create_invoice
+from project_billing.billing import create_invoice, get_invoice_series
 from project_billing.summary import refresh
 
 test_dependencies = []
@@ -44,7 +44,7 @@ class TestProjectBilling(FrappeTestCase):
         frappe.db.rollback(save_point="project_billing_test")
         frappe.clear_cache()
 
-    def order(self, tax=False, inclusive=False, actual=0):
+    def order(self, tax=False, inclusive=False, actual=0, free_item=False):
         doc = make_sales_order(company="PB Test Company", customer="PB Test Customer", warehouse="Stores - PBT",
                                item_code="_Test PB Goods", qty=10, rate=1000, do_not_save=True)
         doc.custom_pb_enabled = 1
@@ -53,6 +53,13 @@ class TestProjectBilling(FrappeTestCase):
             dict(term_code="DP", label="Down Payment", invoice_portion=50, credit_days=7, required_before_delivery=1),
             dict(term_code="FINAL", label="Final", invoice_portion=50, credit_days=14),
         ])
+        if free_item:
+            doc.append("items", dict(item_code="_Test PB Goods", qty=2, rate=0,
+                price_list_rate=0, warehouse="Stores - PBT", delivery_date=doc.delivery_date))
+            doc.set("custom_pb_terms", [
+                dict(term_code=code, label=code, invoice_portion=portion, credit_days=0)
+                for code, portion in [("DP", 50), ("PROGRESS", 30), ("FINAL", 20)]
+            ])
         if tax:
             account = frappe.db.get_value("Account", {
                 "company": "PB Test Company", "account_type": "Tax", "is_group": 0}, "name")
@@ -126,6 +133,32 @@ class TestProjectBilling(FrappeTestCase):
         final.submit()
         self.assertEqual(dp.grand_total + final.grand_total, order.grand_total)
 
+    def test_free_item_across_three_installments_and_payments(self):
+        order = self.order(tax=True, free_item=True)
+        free = order.items[-1]
+        self.assertEqual(free.amount, 0)
+        totals = []
+        for code in ("DP", "PROGRESS", "FINAL"):
+            invoice = self.invoice(order, code)
+            self.assertEqual(self.invoice(order, code).name, invoice.name)
+            row = next(r for r in invoice.items if r.so_detail == free.name)
+            self.assertEqual(row.rate, 0)
+            self.assertEqual(row.amount, 0)
+            snapshot = next(r for r in invoice.custom_pb_contract_items if r.sales_order_item == free.name)
+            self.assertEqual(snapshot.qty, 2)
+            self.assertEqual(snapshot.amount, 0)
+            invoice.submit()
+            totals.append(invoice.grand_total)
+            self.pay(invoice)
+        self.assertEqual(sum(totals), order.grand_total)
+        order.reload()
+        self.assertEqual(order.per_billed, 100)
+        self.assertEqual(order.custom_pb_payment_status, "Paid")
+        self.assertEqual(order.custom_pb_outstanding_total, 0)
+        self.assertEqual(order.custom_pb_unbilled_total, 0)
+        delivery = make_delivery_note(order.name)
+        self.assertTrue(any(r.so_detail == free.name for r in delivery.items))
+
     def test_draft_reuse_and_cancel_releases_term(self):
         order = self.order()
         invoice = self.invoice(order, "DP")
@@ -140,6 +173,25 @@ class TestProjectBilling(FrappeTestCase):
         order.reload()
         self.assertEqual(order.per_billed, 0)
         self.assertEqual(refresh(order.name)["custom_pb_billed_total"], 0)
+
+    def test_selected_series_and_reused_invoice_number(self):
+        field = frappe.get_meta("Sales Invoice").get_field("naming_series")
+        original_options = field.options
+        series = "PBT-INSTALLMENT-.YYYY.-"
+        try:
+            field.options = original_options + "\n" + series
+            order = self.order(free_item=True)
+            self.assertIn(series, get_invoice_series(order.name)["options"])
+            name = create_invoice(order.name, "DP", nowdate(), naming_series=series)
+            invoice = frappe.get_doc("Sales Invoice", name)
+            self.assertEqual(invoice.naming_series, series)
+            self.assertTrue(name.startswith("PBT-INSTALLMENT-"))
+            invoice.submit()
+            self.assertEqual(create_invoice(order.name, "DP", naming_series="OTHER"), name)
+            with self.assertRaises(frappe.ValidationError):
+                create_invoice(order.name, "PROGRESS", naming_series="UNREGISTERED")
+        finally:
+            field.options = original_options
 
     def test_direct_native_invoice_cannot_bypass_installments(self):
         order = self.order()
